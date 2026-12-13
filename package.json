@@ -1,0 +1,14 @@
+{
+  "name": "bagdar-balkhash",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Интересы, возможности города, пути учёбы и личный план для школьника Балхаша",
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\"",
+    "start": "node tools/serve.mjs",
+    "sources": "node tools/sources.mjs",
+    "version": "node tools/version.mjs"
+  },
+  "engines": { "node": ">=22" }
+}

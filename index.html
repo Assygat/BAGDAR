@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Остаться, уехать или вернуться? Старшеклассник Балхаша видит, куда можно расти в своём городе, сравнивает пути, пробует рабочую задачу, получает отзыв взрослого и составляет план.">
+  <meta name="theme-color" content="#1268c9">
+  <title>BAĞDAR — Your future, your direction</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="fonts/yeseva.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="look.css">
+  <link rel="modulepreload" href="data/sources.js">
+  <link rel="modulepreload" href="src/ui.js">
+  <link rel="modulepreload" href="src/parts.js">
+  <link rel="modulepreload" href="src/i18n.js">
+  <link rel="modulepreload" href="src/store.js">
+  <link rel="modulepreload" href="src/plan.js">
+  <link rel="modulepreload" href="src/tear.js">
+  <link rel="modulepreload" href="src/views/home.js">
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <a id="skip" href="#main">К содержанию</a>
+  <div class="sheet">
+    <header id="top">
+      <div class="brand"><a href="#/" class="logo"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M3 23A20 20 0 0 1 23 3" /><path d="M3 23L15 11" class="needle"/><circle cx="3.500" cy="22.500" r="2.500"/></svg><span>BAĞDAR</span></a>
+        <button id="open" type="button" aria-haspopup="dialog"><i></i><i></i></button></div>
+      <nav id="links"></nav>
+      <div class="tools"><button id="lang" type="button">Қазақша</button><a id="go" class="btn primary" href="#/plan"></a></div>
+    </header>
+    <p id="offline" role="status"></p>
+    <main id="main"><noscript>Для работы BAĞDAR нужен JavaScript. BAĞDAR жұмысына JavaScript керек.</noscript></main>
+    <footer id="foot"></footer>
+  </div>
+  <dialog id="menu"></dialog>
+</body>
+</html>
