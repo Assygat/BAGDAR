@@ -1,7 +1,7 @@
 // Работа без интернета. Весь набор файлов одной версии скачивается сразу и живёт вместе:
 // если обновлять файлы по одному, новый код может встретиться со старым оформлением.
 // Номер в CACHE ставит команда npm run version, руками его менять не нужно.
-const CACHE = 'bagdar-v3157b483ab';
+const CACHE = 'bagdar-v9712a4635d';
 const FILES = ['./', 'index.html', 'style.css', 'pages.css', 'look.css', 'icon.svg', 'manifest.webmanifest',
   'fonts/yeseva.woff2', 'fonts/nunito.woff2', 'fonts/caveat.woff2', 'assets/lake.svg', 'assets/lake.png', 'assets/edge.svg',
   ...['sky-s', 'under-s', 'night-s', 'night', 'c-lake', 'portrait', 'stickers', 'p-stay', 'p-go', 'p-back', 's-compass', 's-careers', 's-city', 's-compare', 's-future', 's-try', 's-plan', 'hero-still'].map((x) => `assets/${x}.webp`),

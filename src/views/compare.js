@@ -42,6 +42,7 @@ export const W = {
   same: { ru: 'Выбраны одинаковые пути. Поменяй один, чтобы было что сравнить.', kk: 'Бірдей жолдар таңдалды. Салыстыру үшін біреуін өзгерт.' },
   known: { ru: 'С источником: {n} из {all}', kk: 'Дереккөзі бар: {all} ішінен {n}' },
   gapT: { ru: 'Мы не нашли надёжного источника.', kk: 'Сенімді дереккөз таппадық.' },
+  gapMoney: { ru: 'Цену мы ещё не узнали. Это не значит, что учёба бесплатная.', kk: 'Бағасын әлі білмедік. Бұл оқу тегін дегенді білдірмейді.' },
   gap: { ru: 'Узнать: {row}, {path}', kk: 'Білу: {row}, {path}' },
   saveT: { ru: 'Забери с собой', kk: 'Өзіңмен ал' },
   saveTx: { ru: 'Сохраним сравнение в план: по одному вопросу к каждому пути и список того, что надо узнать из важного для тебя.', kk: 'Салыстыруды жоспарға сақтаймыз: әр жолға бір сұрақтан және саған маңыздысынан нені білу керегі.' },
@@ -85,12 +86,12 @@ export function viewCompare(arg) {
 
   const cell = (path, row, data) => {
     if (data) return h('div', { class: `cell ${status(data)}` }, h('p', {}, tx(data.text)), data.src ? h('small', {}, sourceLink(data.src)) : h('small', {}, w('s_tip')));
-    return h('div', { class: 'cell no' }, h('p', {}, w('s_no')), h('small', {}, w('gapT')),
+    return h('div', { class: 'cell no' }, h('p', {}, w('s_no')), h('small', {}, w(row.id === 'money' ? 'gapMoney' : 'gapT')),
       planButton({ key: `gap-${path.id}-${row.id}-${dir}`, term: 'mid', text: w('gap', { row: tx(row.name).toLowerCase(), path: tx(path.name) }), link: `#/compare/${dir}` }));
   };
 
   // Нет данных ни по одному пути: одна короткая строка вместо двух одинаковых рамок.
-  const emptyBoth = (row) => h('div', { class: 'cell no wide' }, h('p', {}, w('noBoth')), planButton({ key: `gap-${c.a}-${c.b}-${row.id}-${dir}`, term: 'mid', link: `#/compare/${dir}`,
+  const emptyBoth = (row) => h('div', { class: 'cell no wide' }, h('p', {}, w('noBoth')), row.id === 'money' ? h('small', {}, w('gapMoney')) : null, planButton({ key: `gap-${c.a}-${c.b}-${row.id}-${dir}`, term: 'mid', link: `#/compare/${dir}`,
     text: w('gap', { row: tx(row.name).toLowerCase(), path: `${tx(pathById(c.a).name)} / ${tx(pathById(c.b).name)}` }) }));
   // Ответ один и тот же: пишем его один раз и прямо говорим, что разницы нет.
   const same = (data) => h('div', { class: `cell same ${status(data)}` }, h('p', {}, tx(data.text)), h('small', {}, w('bothSame'), '. ', data.src ? sourceLink(data.src) : w('s_tip')));
