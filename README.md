@@ -17,6 +17,7 @@ BAĞDAR помогает старшекласснику Балхаша увид�
 ## Демо
 
 - Сайт: https://assygat.github.io/BAGDAR/
+- Видео о проекте, 2,5 минуты: https://youtu.be/dRhwLEU3pOo
 - Презентация на 10 слайдов: [BAGDAR-презентация-FINAL.pdf](BAGDAR-презентация-FINAL.pdf)
 - Открытый репозиторий с тем же кодом: https://github.com/Assygat/BAGDAR
 
