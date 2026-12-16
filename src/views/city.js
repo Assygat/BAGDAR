@@ -203,7 +203,7 @@ function colleges() {
       row('dirs', (x) => cell('ok', h('ul', {}, x.dirs.map(({ d, what }) => h('li', {}, h('a', { href: `#/city/industries/${d.id}` }, tx(d.name)), ': ', tx(what)))), h('small', {}, sourceLink(x.org.src)))),
       row('trial', (x) => (x.trials.length ? cell('ok', h('p', {}, w('trialYes', { y: '2025–2026', x: x.trials.map((d) => tx(d.name).toLowerCase()).join(', ') })), h('small', {}, sourceLink('ptkTrials')))
         : cell('no', h('p', {}, w('trialNo'))))),
-      row('cost', (x) => cell('no', h('p', {}, w('costNo')), planButton({ key: `col-cost-${x.opp.id}`, term: 'short', text: w('costGoal', { x: tx(x.org.name) }), link: '#/city/places' }),
+      row('cost', (x) => cell(x.org.cost ? 'tip' : 'no', x.org.cost ? [h('p', {}, tx(x.org.cost)), h('small', {}, sourceLink(x.org.costSrc))] : h('p', {}, w('costNo')), planButton({ key: `col-cost-${x.opp.id}`, term: 'short', text: w('costGoal', { x: tx(x.org.name) }), link: '#/city/places' }),
         h('p', { class: 'cell-share' }, textLink(w('costShare'), `#/share/new/${encodeURIComponent(w('costQ', { x: tx(x.org.name) }))}`)))),
       row('where', (x) => cell('ok', h('p', {}, tx(x.org.address), ', ', h('a', { href: `tel:${x.org.phone.replace(/[^+\d]/g, '')}` }, x.org.phone)), h('small', {}, sourceLink(x.org.src)))),
       row('ask', (x) => cell('tip', h('p', {}, tx(x.opp.ask)), planButton({ key: `city-${x.opp.id}`, term: 'short', text: w('goal', { n: tx(x.opp.name), x: tx(x.opp.ask) }), link: '#/city/places' }))),

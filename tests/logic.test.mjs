@@ -472,7 +472,8 @@ test('сравнение колледжей: у каждого есть опис
     if (key !== 'PTK') assert.equal(x.trials.length, 0, `${key}: профпроб в нашем графике нет`);
   }
   assert.ok(city.collegeFacts('PTK').trials.length > 0);
-  assert.equal(city.collegeFacts('PTK').stage.ru, 'обратились, ждём ответа');
+  assert.equal(city.collegeFacts('PTK').stage.ru, 'ответили, обсуждаем'); // ответ представителя 16.12.2026, не партнёрство
+  assert.ok(ORGS.PTK.cost && SOURCES[ORGS.PTK.costSrc], 'цена колледжа только с источником');
 });
 
 test('помощник BAĞDAR: отвечает только из базы, у фактов есть источник, чего нет — так и говорит', () => {

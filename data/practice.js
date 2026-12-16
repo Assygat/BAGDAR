@@ -14,7 +14,7 @@ export const STAGES = {
 // Когда организация согласится: stage: 'confirmed', date: 'ГГГГ-ММ-ДД' и role — должность без имени.
 // Без date и role сайт всё равно покажет «не подтверждено», см. isConfirmed.
 export const PARTNERS = [
-  { org: 'PTK', dirs: ['auto', 'energy', 'metal'], stage: 'contacted' },
+  { org: 'PTK', dirs: ['auto', 'energy', 'metal'], stage: 'interested', date: '2026-12-16' }, // представитель ответил: интересно обсудить пилот, нужно согласование руководства
   { org: 'MED', dirs: ['med'], stage: 'found' },
   { org: 'BTK', dirs: ['build'], stage: 'found' },
   { org: 'BKS', dirs: ['service'], stage: 'found' },
