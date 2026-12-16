@@ -158,7 +158,6 @@ function collect(low, pick, say) {
   if (ask.cost && local) add(say('costNo'));
   if (ask.dorm && local) add(say('dormNo'));
   // Единственное, что известно о цене и общежитии: ответ представителя колледжа «Казахмыс», с пометкой «со слов».
-  if ((ask.cost || ask.dorm) && local && (!colleges.length || colleges.includes('PTK'))) add(`${pick(ORGS.PTK.name)}: ${pick(ORGS.PTK.cost)}`, { src: ORGS.PTK.costSrc, scope: 'city' });
   if (ask.grant && local) {
     const help = PATHS.find((p) => p.id === 'balkhash').cells('metal').help;
     if (help) add(pick(help.text), { src: help.src, scope: 'city' });

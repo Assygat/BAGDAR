@@ -8,13 +8,14 @@ export const STAGES = {
   contacted: L('обратились, ждём ответа', 'хабарластық, жауап күтеміз'),
   interested: L('ответили, обсуждаем', 'жауап берді, талқылап жатырмыз'),
   confirmed: L('согласились смотреть ответы', 'жауаптарды қарауға келісті'),
+  declined: L('писали, не договорились', 'жаздық, келісе алмадық'),
 };
 
 // Кому мы предлагаем смотреть ответы. org — ключ из ORGS в directions.js.
 // Когда организация согласится: stage: 'confirmed', date: 'ГГГГ-ММ-ДД' и role — должность без имени.
 // Без date и role сайт всё равно покажет «не подтверждено», см. isConfirmed.
 export const PARTNERS = [
-  { org: 'PTK', dirs: ['auto', 'energy', 'metal'], stage: 'interested', date: '2026-12-16' }, // представитель ответил: интересно обсудить пилот, нужно согласование руководства
+  { org: 'PTK', dirs: ['auto', 'energy', 'metal'], stage: 'declined', date: '2026-12-16' }, // писали 14.12 и 16.12.2026, договориться не удалось
   { org: 'MED', dirs: ['med'], stage: 'found' },
   { org: 'BTK', dirs: ['build'], stage: 'found' },
   { org: 'BKS', dirs: ['service'], stage: 'found' },

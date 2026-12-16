@@ -80,7 +80,8 @@ function drawFrame(name) {
   drawGo(name);
   drawMenu(current);
   drawAsk(name);
-  byId('foot').replaceChildren(h('p', {}, h('b', {}, 'BAĞDAR'), ' ', t('footLine')), h('p', {}, EXTRA.map((id) => h('a', { href: `#/${id}` }, t(`nav_${id}`)))));
+  byId('foot').replaceChildren(h('p', {}, h('b', {}, 'BAĞDAR'), ' ', t('footLine')), h('p', {}, EXTRA.map((id) => h('a', { href: `#/${id}` }, t(`nav_${id}`)))),
+    h('p', {}, t('footJury'), h('a', { href: 'BAGDAR-паспорт.pdf', target: '_blank', rel: 'noopener' }, t('footPass')), h('a', { href: 'BAGDAR-презентация-FINAL.pdf', target: '_blank', rel: 'noopener' }, t('footDeck'))));
   showOffline();
 }
 // Синяя кнопка справа всегда ведёт в план: сайт собирает шаги, а не проводит тест.
