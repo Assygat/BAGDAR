@@ -95,18 +95,19 @@ export function answer(raw, lang = 'ru') {
   const say = (key, vars = {}) => pick(T[key]).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
   const q = String(raw ?? '').slice(0, ASK_MAX);
   const low = q.toLowerCase().replace(/ё/g, 'е');
-  const done = (kind, parts, goal = null) => ({ kind, parts, goal, sources: [...new Set(parts.map((p) => p.src).filter((k) => SOURCES[k]))] });
+  // gap: в вопросе есть то, чего в базе нет (цена, общежитие, приём, балл, зарплата по Балхашу). Тогда экран предложит поделиться.
+  const done = (kind, parts, goal = null, gap = kind === 'none') => ({ kind, parts, goal, gap, sources: [...new Set(parts.map((p) => p.src).filter((k) => SOURCES[k]))] });
 
   if (!q.trim()) return done('empty', [{ text: say('empty') }]);
   if (hasContact(q)) return done('contact', [{ text: say('contact') }]);
   if (/кто ты|что ты умеешь|ты кто|сен кімсің|не істей аласың|^\s*(привет|здравствуй|сәлем|салем|hello|hi)(?![а-яa-z])/.test(low)) return done('hello', [{ text: say('hello') }]);
 
   const first = collect(low, pick, say);
-  if (first.parts.length) return done('found', first.parts, first.goal);
+  if (first.parts.length) return done('found', first.parts, first.goal, first.gap);
   const fixed = fixTypos(low);
   if (fixed.fixes.length) {
     const second = collect(fixed.text, pick, say);
-    if (second.parts.length) return done('found', [{ text: say('typo', { x: fixed.fixes.map((x) => `«${x}»`).join(', ') }) }, ...second.parts], second.goal);
+    if (second.parts.length) return done('found', [{ text: say('typo', { x: fixed.fixes.map((x) => `«${x}»`).join(', ') }) }, ...second.parts], second.goal, second.gap);
   }
   if (first.vague) return done('vague', [{ text: say('vague') }]);
   const vac = OPPORTUNITIES.find((o) => o.id === 'vacancies');
@@ -128,7 +129,7 @@ function collect(low, pick, say) {
     wage: has(/зарплат|заработ|жалақ|оклад|сколько платят|сколько получа/),
     score: has(/проходн|шекті балл/),
     admit: has(/поступ|документ|дедлайн|срок подачи|приемн|приёмн|түсу|құжат/),
-    cost: has(/сколько стоит|стоимост|цена|цену|платн|бесплатн|оқу ақы|ақылы|ақысы/),
+    cost: has(/сколько стоит|стоимост|цена|цену|платн|бесплатн|оқу ақы|ақылы|ақысы|қанша тұрады|бағасы|тегін/),
     dorm: has(/общежит|жатақхана/),
     grant: has(/стипенди|грант/),
     jobs: has(/ваканс|бос орын|устроиться|найти работу|жұмыс тап/),
@@ -235,7 +236,7 @@ function collect(low, pick, say) {
   else if (careers[0]) goal = { key: `ask-${careers[0].id}`, term: 'short', text: say('goalAsk', { x: pick(careers[0].ask) }), link: `#/careers/${careers[0].id}` };
   else if (school || trialAsked) goal = { key: 'city-trials', term: 'short', text: `${pick(trials.name)}: ${pick(trials.ask)}`, link: '#/city/try' };
   else if (ask.cost || ask.dorm || ask.admit || ask.score) goal = { key: 'ai-college-call', term: 'short', text: say('goalCall', { x: say('callWhat') }), link: '#/city/places' };
-  return { parts, goal, vague: !terms(searchWords(low)).some((x) => x.length >= 3) };
+  return { parts, goal, gap: Boolean(ask.cost || ask.dorm || ask.admit || ask.score || ask.wage), vague: !terms(searchWords(low)).some((x) => x.length >= 3) };
 }
 
 // Школа по номеру («9», «№ 9», «9 мектеп») или по названию («Шашубай», «Конырат»).

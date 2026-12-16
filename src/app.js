@@ -22,10 +22,10 @@ const ROUTES = {
   try: lazy('try', 'viewTry'), d: lazy('try', 'viewDirection'), ask: lazy('try', 'viewAsk'),
   task: lazy('task', 'viewTask'), send: lazy('task', 'viewSend'), review: lazy('task', 'viewReview'),
   got: lazy('task', 'viewGot'), reply: lazy('task', 'viewReply'), my: lazy('task', 'viewMy'), about: lazy('about', 'viewAbout'),
-  find: lazy('find', 'viewFind'), ai: lazy('ai', 'viewAi'),
+  find: lazy('find', 'viewFind'), ai: lazy('ai', 'viewAi'), story: lazy('story', 'viewStory'), share: lazy('story', 'viewShare'),
 };
 // Какой пункт меню подсветить на вложенных экранах.
-const PARENT = { quiz: 'compass', d: 'city', task: 'try', ask: 'try', send: 'try', my: 'try', got: 'try', reply: 'try' };
+const PARENT = { quiz: 'compass', d: 'city', story: 'city', share: 'city', task: 'try', ask: 'try', send: 'try', my: 'try', got: 'try', reply: 'try' };
 // На этих экранах под шапкой видна полоска маршрута. У самой задачи своя полоса: её статус.
 const WAY = { careers: 'careers', city: 'city', d: 'city', compare: 'compare', future: '', plan: 'plan', try: 'try', my: 'try', ask: 'try' };
 let drawWay = () => {};
@@ -61,7 +61,7 @@ function drawAsk(name) {
   let fab = byId('ask-fab');
   if (!fab) { fab = h('a', { id: 'ask-fab', class: 'ask-fab', href: '#/ai' }); document.body.append(fab); }
   fab.replaceChildren(icon('ask'), h('span', {}, t('nav_ai')));
-  fab.hidden = ['ai', 'compare', 'task', 'send', 'review', 'reply', 'got', 'quiz', 'compass'].includes(name);
+  fab.hidden = ['ai', 'story', 'share', 'compare', 'task', 'send', 'review', 'reply', 'got', 'quiz', 'compass'].includes(name);
 }
 
 function drawFrame(name) {

@@ -3,7 +3,7 @@
 import { SOURCES } from '../../data/sources.js';
 import { answer, ASK_MAX } from '../assistant.js';
 import { h } from '../ui.js';
-import { page, lead, headPic, icon, external, planButton } from '../parts.js';
+import { page, lead, headPic, icon, external, planButton, textLink } from '../parts.js';
 import { tx, words, getLang, showDate } from '../i18n.js';
 
 export const W = {
@@ -23,6 +23,7 @@ export const W = {
   checked: { ru: 'проверено {d}', kk: 'тексерілді {d}' },
   published: { ru: 'опубликовано {d}', kk: 'жарияланды {d}' },
   openSrc: { ru: 'Открыть источник', kk: 'Дереккөзді ашу' },
+  share: { ru: 'Знаешь ответ? Поделись, команда проверит', kk: 'Жауабын білесің бе? Бөліс, команда тексереді' },
   city: { ru: 'Балхаш', kk: 'Балқаш' }, region: { ru: 'область', kk: 'облыс' }, country: { ru: 'вся страна', kk: 'бүкіл ел' },
 };
 const w = words(W);
@@ -46,7 +47,9 @@ function sourceCard(key, n) {
     h('span', {}, h('strong', {}, s.title), h('small', {}, meta), external(w('openSrc'), s.url, 'textlink')));
 }
 
-function botMessage(a) {
+// Там, где база не знает ответа, человек может поделиться своим: команда проверит (src/views/story.js).
+const unknown = (a) => a.gap;
+function botMessage(a, q = '') {
   const nums = new Map(a.sources.map((k, i) => [k, i + 1]));
   const part = (p) => h('p', { class: p.src ? null : p.href ? 'ai-lead' : 'ai-own' }, p.text,
     p.scope ? [' ', h('b', { class: `scope ${p.scope === 'city' ? 'city' : 'forecast'}` }, w(p.scope))] : null,
@@ -55,6 +58,7 @@ function botMessage(a) {
   return h('li', { class: `ai-msg bot ${a.kind}` }, h('span', { class: 'ai-who' }, w('bot')),
     h('div', { class: 'ai-bubble' }, a.parts.map(part),
       a.goal ? h('div', { class: 'ai-goal' }, h('span', {}, w('next'), ' ', h('b', {}, a.goal.text)), planButton(a.goal)) : null,
+      unknown(a) && q ? h('p', { class: 'ai-share' }, textLink(w('share'), `#/share/new/${encodeURIComponent(q)}`)) : null,
       a.sources.length ? h('details', { class: 'ai-srcs' }, h('summary', {}, `${w('sources')} (${a.sources.length})`), h('ol', {}, a.sources.map((k, i) => sourceCard(k, i + 1)))) : null));
 }
 
@@ -64,7 +68,7 @@ export function viewAi() {
   const log = h('ol', { class: 'ai-log', 'aria-live': 'polite', 'aria-label': w('title') });
   const draw = (scroll) => {
     log.replaceChildren(h('li', { class: 'ai-msg bot hello' }, h('span', { class: 'ai-who' }, w('bot')), h('div', { class: 'ai-bubble' }, h('p', {}, w('hello')))),
-      ...asked.flatMap((q) => [userMessage(q), botMessage(answer(q, getLang()))]));
+      ...asked.flatMap((q) => [userMessage(q), botMessage(answer(q, getLang()), q)]));
     if (scroll) log.lastElementChild?.previousElementSibling?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
   const input = h('input', { id: 'ai-q', type: 'text', maxlength: ASK_MAX, autocomplete: 'off', enterkeyhint: 'send', placeholder: w('ph') });

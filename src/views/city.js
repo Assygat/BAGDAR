@@ -31,6 +31,9 @@ export const W = {
   growT: { ru: 'Куда здесь расти', kk: 'Мұнда қалай өсуге болады' },
   growL: { ru: 'По опросу JUZ40, 57,4% школьников Казахстана не планируют возвращаться домой после учёбы. Главная причина: мало карьерного роста. Вот как росли люди в Балхаше.', kk: 'JUZ40 сауалнамасында Қазақстан оқушыларының 57,4%-ы оқудан кейін үйге қайтуды жоспарламайды. Басты себеп: мансап өсімі аз. Балқашта адамдар былай өсті.' },
   growGo: { ru: 'Посмотреть свою отрасль', kk: 'Өз салаңды көру' },
+  costShare: { ru: 'Знаешь цену? Поделись', kk: 'Бағасын білесің бе? Бөліс' },
+  costQ: { ru: 'Цена учёбы и общежитие: {x}', kk: 'Оқу бағасы және жатақхана: {x}' },
+  tell: { ru: 'Вы взрослый и выросли в Балхаше? Расскажите свою историю', kk: 'Сіз ересексіз және Балқашта өстіңіз бе? Өз тарихыңызды айтыңыз' },
   c5: { ru: 'Первый шаг', kk: 'Алғашқы қадам' },
   c4: { ru: 'Учёба в городе', kk: 'Қаладағы оқу' },
   c3: { ru: 'Умения', kk: 'Дағдылар' },
@@ -140,7 +143,7 @@ function explorer() {
 
 // ---------- вкладки ----------
 function overview() {
-  return [h('section', {}, h('div', { class: 'duo' }, h('h2', {}, w('growT')), h('p', {}, w('growL'), ' ', sourceLink('juz40'))), h('ul', { class: 'figures grow' }, STORIES.filter((s) => s.id !== 'anode').map((s) => h('li', {}, story(s)))), growNote(), textLink(w('growGo'), '#/city/industries')),
+  return [h('section', {}, h('div', { class: 'duo' }, h('h2', {}, w('growT')), h('p', {}, w('growL'), ' ', sourceLink('juz40'))), h('ul', { class: 'figures grow' }, STORIES.filter((s) => s.id !== 'anode').map((s) => h('li', {}, story(s)))), growNote(), h('div', { class: 'row' }, textLink(w('growGo'), '#/city/industries'), textLink(w('tell'), '#/story'))),
   h('section', {}, h('ul', { class: 'figures' }, INDICATORS.map((x) => h('li', {},
     h('p', { class: 'tags' }, tag(x.scope, t(`scope_${x.scope}`)), ' ', tx(x.period)), h('strong', {}, tx(x.big)), h('p', {}, tx(x.unit)),
     h('p', { class: 'muted' }, tx(x.means), ' ', sourceLink(x.src)))))),
@@ -200,7 +203,8 @@ function colleges() {
       row('dirs', (x) => cell('ok', h('ul', {}, x.dirs.map(({ d, what }) => h('li', {}, h('a', { href: `#/city/industries/${d.id}` }, tx(d.name)), ': ', tx(what)))), h('small', {}, sourceLink(x.org.src)))),
       row('trial', (x) => (x.trials.length ? cell('ok', h('p', {}, w('trialYes', { y: '2025–2026', x: x.trials.map((d) => tx(d.name).toLowerCase()).join(', ') })), h('small', {}, sourceLink('ptkTrials')))
         : cell('no', h('p', {}, w('trialNo'))))),
-      row('cost', (x) => cell('no', h('p', {}, w('costNo')), planButton({ key: `col-cost-${x.opp.id}`, term: 'short', text: w('costGoal', { x: tx(x.org.name) }), link: '#/city/places' }))),
+      row('cost', (x) => cell('no', h('p', {}, w('costNo')), planButton({ key: `col-cost-${x.opp.id}`, term: 'short', text: w('costGoal', { x: tx(x.org.name) }), link: '#/city/places' }),
+        h('p', { class: 'cell-share' }, textLink(w('costShare'), `#/share/new/${encodeURIComponent(w('costQ', { x: tx(x.org.name) }))}`)))),
       row('where', (x) => cell('ok', h('p', {}, tx(x.org.address), ', ', h('a', { href: `tel:${x.org.phone.replace(/[^+\d]/g, '')}` }, x.org.phone)), h('small', {}, sourceLink(x.org.src)))),
       row('ask', (x) => cell('tip', h('p', {}, tx(x.opp.ask)), planButton({ key: `city-${x.opp.id}`, term: 'short', text: w('goal', { n: tx(x.opp.name), x: tx(x.opp.ask) }), link: '#/city/places' }))),
       row('us', (x) => cell(x.stage ? 'tip' : 'no', h('p', {}, x.stage ? up(tx(x.stage)) : '—'))), h('p', { class: 'muted' }, w('usNote')));

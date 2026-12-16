@@ -50,6 +50,30 @@ export function readReceipt(text) {
   } catch { return null; }
 }
 
+// История роста от взрослого: профессия, город, 2–5 шагов пути, совет. Пока команда её не проверила, это просто текст в ссылке.
+export const STORY = { job: 80, city: 40, step: 80, tip: 300, minSteps: 2, maxSteps: 5 };
+export function readStory(text) {
+  try {
+    const d = unpack(text);
+    const steps = Array.isArray(d.p) ? d.p : [];
+    const ok = d.v === 1 && d.s === 1 && d.a === 1 && d.ok === 1
+      && isText(d.j, STORY.job) && d.j.trim() !== '' && isText(d.g, STORY.city) && isText(d.t, STORY.tip)
+      && steps.length >= STORY.minSteps && steps.length <= STORY.maxSteps && steps.every((x) => isText(x, STORY.step) && x.trim() !== '');
+    return ok ? { v: 1, s: 1, a: 1, ok: 1, j: d.j, g: d.g, p: steps, t: d.t } : null;
+  } catch { return null; }
+}
+
+// Сведения от пользователя там, где сайт пишет «данных нет»: вопрос, ответ, откуда человек это знает.
+// Другим их не показываем, пока команда не проверила: на сайте они появятся с пометкой «со слов пользователя».
+export const FACT = { q: 160, a: 300, how: ['call', 'site', 'study', 'people'] };
+export function readFact(text) {
+  try {
+    const d = unpack(text);
+    const ok = d.v === 1 && d.f === 1 && isText(d.q, FACT.q) && d.q.trim() !== '' && isText(d.a, FACT.a) && d.a.trim().length >= 2 && FACT.how.includes(d.h);
+    return ok ? { v: 1, f: 1, q: d.q, a: d.a, h: d.h } : null;
+  } catch { return null; }
+}
+
 function randomFrom(alphabet, length) {
   const bytes = crypto.getRandomValues(new Uint8Array(length));
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');

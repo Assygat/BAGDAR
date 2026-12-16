@@ -32,11 +32,12 @@ import * as task from '../src/views/task.js';
 import * as tryView from '../src/views/try.js';
 import * as findView from '../src/views/find.js';
 import * as aiView from '../src/views/ai.js';
+import * as storyView from '../src/views/story.js';
 import { answer as askBagdar, matchSchool, matchCollege, fixTypos, contextFor, searchWords, ASK_MAX } from '../src/assistant.js';
 import { QUESTIONS as ASKED } from './assistant-questions.mjs';
 import { findAll, terms, NEAR } from '../src/find.js';
 import * as parts from '../src/parts.js';
-import { pack, readAnswer, readReply, readReceipt, newCode, newNonce } from '../src/codec.js';
+import { pack, readAnswer, readReply, readReceipt, readStory, STORY, newCode, newNonce } from '../src/codec.js';
 import { acceptReply, acceptReceipt } from '../src/store.js';
 import { allKeys } from '../src/i18n.js';
 import { hasContact } from '../src/ui.js';
@@ -58,7 +59,7 @@ test('каждый текст есть на русском и казахском
   const cells = PATHS.flatMap((p) => DIRECTIONS.map((d) => p.cells(d.id)));
   const all = [...texts(DIRECTIONS), ...texts(SCHOOLS), ...texts(ROWS), ...texts(QUESTIONS), ...texts(cells), ...allKeys(),
     ...texts([CAREERS, TYPES, PRIORITIES, INDICATORS, OPPORTUNITIES, SCENARIOS, SECTORS, SIGNALS, plan.IDEAS, VALUES, PAIRS, CHAPTERS, SIDES, RETURN, GROUPS, STAGES, PASSPORTS, home.TABS, about.CREDITS, STORIES, LADDERS]),
-    ...texts([compass.W, careers.W, city.W, compare.W, future.W, plan.W, parts.W, home.W, about.W, task.W, tryView.W, route.W, grow.W, findView.W, aiView.W])];
+    ...texts([compass.W, careers.W, city.W, compare.W, future.W, plan.W, parts.W, home.W, about.W, task.W, tryView.W, route.W, grow.W, findView.W, aiView.W, storyView.W, storyView.EXAMPLES])];
   for (const [path, v] of all) assert.ok(v.ru?.trim() && v.kk?.trim(), `нет перевода: ${path}`);
 });
 
@@ -181,7 +182,7 @@ test('план: подсказки приходят из разделов и н�
 test('без интернета: каждый файл из списка сохранения существует, все экраны в нём есть', () => {
   const files = siteFiles();
   for (const f of files) assert.ok(f === './' || existsSync(f), f);
-  for (const v of ['home', 'compass', 'careers', 'city', 'compare', 'future', 'plan', 'try', 'task', 'about', 'find', 'ai']) assert.ok(files.includes(`src/views/${v}.js`), v);
+  for (const v of ['home', 'compass', 'careers', 'city', 'compare', 'future', 'plan', 'try', 'task', 'about', 'find', 'ai', 'story']) assert.ok(files.includes(`src/views/${v}.js`), v);
   for (const dir of ['src', 'data']) for (const f of readdirSync(dir).filter((x) => x.endsWith('.js') && !['research.js', 'stats.js'].includes(x))) assert.ok(files.includes(`${dir}/${f}`), f);
 });
 
@@ -529,4 +530,32 @@ test('помощник на 52 вопросах школьника: нужный
     for (const p of a.parts) if (/₸/.test(p.text)) assert.ok(p.src, `${q}: сумма без источника: ${p.text}`);
   }
   assert.ok(ASKED.length >= 40 && ASKED.some(([, l]) => l === 'kk'));
+});
+
+test('история роста от взрослого: ссылка проверяется, выдуманные примеры не попадают в базу', () => {
+  const good = { v: 1, s: 1, a: 1, ok: 1, j: 'Мастер участка', g: 'Балхаш', p: ['Колледж', 'Сварщик', 'Мастер'], t: '' };
+  assert.deepEqual(readStory(pack(good)), good);
+  for (const bad of [{ a: 0 }, { ok: 0 }, { j: '' }, { j: 'х'.repeat(STORY.job + 1) }, { p: ['один шаг'] }, { p: Array(STORY.maxSteps + 1).fill('шаг') },
+    { p: ['шаг', ''] }, { p: ['шаг', 5] }, { t: 'х'.repeat(STORY.tip + 1) }, { v: 2 }]) assert.equal(readStory(pack({ ...good, ...bad })), null, JSON.stringify(bad));
+  assert.equal(readStory('не-ссылка'), null);
+  // Выдуманных людей нет ни в историях роста, ни в поиске и чате: те берут факты только из data/.
+  const real = JSON.stringify(STORIES);
+  for (const e of storyView.EXAMPLES) assert.ok(!real.includes(e.job.ru), 'пример не попал в STORIES');
+  assert.equal(askBagdar('инженер по машинному обучению').parts.some((p) => /удалённо/.test(p.text)), false);
+  assert.ok(/не существует/.test(storyView.W.fakeL.ru) && /жоқ/.test(storyView.W.fakeL.kk), 'над примерами написано, что они выдуманы');
+});
+
+test('данные от пользователя: ссылка проверяется, чат предлагает поделиться только там, где ответа нет', async () => {
+  const { readFact, FACT } = await import('../src/codec.js');
+  const good = { v: 1, f: 1, q: 'Цена учёбы: колледж «Казахмыс»', a: 'Сказали в приёмной: уточнить в июне', h: 'call' };
+  assert.deepEqual(readFact(pack(good)), good);
+  for (const bad of [{ f: 0 }, { q: '' }, { a: 'x' }, { h: 'guess' }, { q: 'х'.repeat(FACT.q + 1) }, { a: 'х'.repeat(FACT.a + 1) }]) assert.equal(readFact(pack({ ...good, ...bad })), null, JSON.stringify(bad));
+  assert.equal(readFact('мусор'), null);
+  const cost = askBagdar('сколько стоит учеба в колледже казахмыс');
+  assert.equal(cost.gap, true, 'на вопрос о цене чат предлагает поделиться');
+  assert.equal(askBagdar('колледжде оқу қанша тұрады', 'kk').gap, true, 'вопрос о цене на казахском');
+  assert.equal(askBagdar('юрист').gap, true);
+  assert.equal(askBagdar('зарплата сварщика').gap, true);
+  assert.equal(askBagdar('где учат на сварщика').gap, false);
+  assert.equal(askBagdar('Когда профпроба в школе № 9?').gap, false);
 });
