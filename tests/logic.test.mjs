@@ -15,7 +15,7 @@ import { SCENARIOS, TOTALS, YEARS, SECTORS, SIGNALS } from '../data/forecast.js'
 import { compassResult, scoreCareer, typeScores, firstEmpty, similar, styleNotes, checkQuick, MAX } from '../src/match.js';
 import { PARTNERS, PASSPORTS, STAGES, STATES, isConfirmed, partnerFor, taskState } from '../data/practice.js';
 import * as route from '../src/journey.js';
-import { addGoal, shiftGoal, editGoal, toggleGoal, removeGoal, moveGoal, progress, cleanPlan, PLAN_MAX } from '../src/plan.js';
+import { addGoal, shiftGoal, editGoal, toggleGoal, removeGoal, moveGoal, progress, cleanPlan, planCsv, PLAN_MAX } from '../src/plan.js';
 import { suggestions, replyGoal } from '../src/suggest.js';
 import { words, setLang } from '../src/i18n.js';
 import { report } from '../tools/sources.mjs';
@@ -30,6 +30,11 @@ import * as future from '../src/views/future.js';
 import * as plan from '../src/views/plan.js';
 import * as task from '../src/views/task.js';
 import * as tryView from '../src/views/try.js';
+import * as findView from '../src/views/find.js';
+import * as aiView from '../src/views/ai.js';
+import { answer as askBagdar, matchSchool, matchCollege, fixTypos, contextFor, searchWords, ASK_MAX } from '../src/assistant.js';
+import { QUESTIONS as ASKED } from './assistant-questions.mjs';
+import { findAll, terms, NEAR } from '../src/find.js';
 import * as parts from '../src/parts.js';
 import { pack, readAnswer, readReply, readReceipt, newCode, newNonce } from '../src/codec.js';
 import { acceptReply, acceptReceipt } from '../src/store.js';
@@ -53,7 +58,7 @@ test('каждый текст есть на русском и казахском
   const cells = PATHS.flatMap((p) => DIRECTIONS.map((d) => p.cells(d.id)));
   const all = [...texts(DIRECTIONS), ...texts(SCHOOLS), ...texts(ROWS), ...texts(QUESTIONS), ...texts(cells), ...allKeys(),
     ...texts([CAREERS, TYPES, PRIORITIES, INDICATORS, OPPORTUNITIES, SCENARIOS, SECTORS, SIGNALS, plan.IDEAS, VALUES, PAIRS, CHAPTERS, SIDES, RETURN, GROUPS, STAGES, PASSPORTS, home.TABS, about.CREDITS, STORIES, LADDERS]),
-    ...texts([compass.W, careers.W, city.W, compare.W, future.W, plan.W, parts.W, home.W, about.W, task.W, tryView.W, route.W, grow.W])];
+    ...texts([compass.W, careers.W, city.W, compare.W, future.W, plan.W, parts.W, home.W, about.W, task.W, tryView.W, route.W, grow.W, findView.W, aiView.W])];
   for (const [path, v] of all) assert.ok(v.ru?.trim() && v.kk?.trim(), `нет перевода: ${path}`);
 });
 
@@ -176,7 +181,7 @@ test('план: подсказки приходят из разделов и н�
 test('без интернета: каждый файл из списка сохранения существует, все экраны в нём есть', () => {
   const files = siteFiles();
   for (const f of files) assert.ok(f === './' || existsSync(f), f);
-  for (const v of ['home', 'compass', 'careers', 'city', 'compare', 'future', 'plan', 'try', 'task', 'about']) assert.ok(files.includes(`src/views/${v}.js`), v);
+  for (const v of ['home', 'compass', 'careers', 'city', 'compare', 'future', 'plan', 'try', 'task', 'about', 'find', 'ai']) assert.ok(files.includes(`src/views/${v}.js`), v);
   for (const dir of ['src', 'data']) for (const f of readdirSync(dir).filter((x) => x.endsWith('.js') && !['research.js', 'stats.js'].includes(x))) assert.ok(files.includes(`${dir}/${f}`), f);
 });
 
@@ -398,7 +403,7 @@ test('код и метка проходят собственную провер�
 });
 
 test('телефон и почта в ответе распознаются, обычные числа нет', () => {
-  assert.ok(hasContact('звоните +7 701 123 45 67'));
+  assert.ok(hasContact('звоните +7 700 000 00 00'));
   assert.ok(hasContact('пишите a@b.kz'));
   assert.equal(hasContact('Датчики 22,1 и 22,3 рядом, а третий 39,8. Ток 16,8 А'), false);
 });
@@ -422,4 +427,106 @@ test('каждая общая функция, которую вызывает с
     const known = new RegExp(`(import [^;]*\\b${n}\\b|(const|let|function) ([^;=]*[ ,{[])?${n}\\b|[(,{ ]${n}[,)}:]? ?[^;\\n]*=>)`).test(s);
     assert.ok(!used || known, `${f}: ${n} не подключена`);
   }
+});
+
+test('план для Excel: сроки по порядку, кавычки и формулы не ломают таблицу', () => {
+  const plan = [{ key: 'a', term: 'long', text: 'После школы', day: '2026-12-16', done: false },
+    { key: 'b', term: 'short', text: 'Спросить "мастера"; потом решить', day: '2026-12-15', done: true },
+    { key: 'c', term: 'short', text: '=HYPERLINK("x")', day: '', done: false }];
+  const csv = planCsv(plan, ['Срок', 'Цель', 'Сделано', 'Добавлено'], (t) => t.toUpperCase());
+  assert.ok(csv.startsWith('\uFEFF"Срок";"Цель"'));
+  const rows = csv.slice(1).split('\r\n');
+  assert.equal(rows.length, 4);
+  assert.equal(rows[1], '"SHORT";"Спросить ""мастера""; потом решить";"✓";"2026-12-15"');
+  assert.equal(rows[2], '"SHORT";"\'=HYPERLINK(""x"")";"";""');
+  assert.ok(rows[3].startsWith('"LONG";"После школы"'));
+  assert.equal(planCsv([], ['a'], String), '\uFEFF"a"');
+});
+
+test('поиск: находит профессию на двух языках, учёбу в городе и задачу, чужое не выдумывает', () => {
+  const ids = (list) => list.map((x) => x.id);
+  const welder = findAll('сварщик');
+  assert.deepEqual(ids(welder.careers), ['welder']);
+  assert.ok(welder.study.length > 0 && welder.study.every((x) => x.place.org.phone), 'учёба только в колледжах города');
+  assert.deepEqual(ids(welder.tasks), ['metal']);
+  assert.deepEqual(ids(findAll('дәнекерлеуші').careers), ['welder']);
+  assert.deepEqual(findAll('мейірбике').near, ['nurse']); // разговорное слово ведёт к близкой профессии, а не к точной
+  assert.deepEqual(ids(findAll('хочу стать программистом в Балхаше').careers), ['programmer']);
+  assert.deepEqual(ids(findAll('школа 9').schools), ['s9']); // номер школы сужает список
+  for (const q of ['юрист', 'космонавт', '<script>', '', '   ', '%%%']) assert.equal(findAll(q).total, 0, q);
+  assert.equal(findView.readQuery('%E0%A4%A'), ''); // испорченный адрес не роняет экран
+  assert.equal(findView.readQuery('a'.repeat(500)).length, 60);
+  assert.ok(terms('в на и Балхаше').length === 0, 'служебные слова не ищем');
+  for (const [, id] of NEAR) assert.ok(careerById(id), `близкая профессия ${id} есть в каталоге`);
+  for (const c of CAREERS) assert.ok(findAll(c.name.ru).careers.some((x) => x.id === c.id) && findAll(c.name.kk).careers.some((x) => x.id === c.id), `${c.id} находится по названию`);
+});
+
+test('сравнение колледжей: у каждого есть описание и специальности, профпробы и связь только по данным', () => {
+  for (const key of Object.keys(ORGS)) {
+    const x = city.collegeFacts(key);
+    assert.ok(x.opp && x.opp.src, `${key}: описание с источником`);
+    assert.ok(x.dirs.length > 0, `${key}: специальности`);
+    assert.ok(x.stage, `${key}: ступень связи записана`);
+    assert.ok(!/соглас/.test(x.stage.ru), `${key}: без согласия партнёром не называем`);
+    if (key !== 'PTK') assert.equal(x.trials.length, 0, `${key}: профпроб в нашем графике нет`);
+  }
+  assert.ok(city.collegeFacts('PTK').trials.length > 0);
+  assert.equal(city.collegeFacts('PTK').stage.ru, 'обратились, ждём ответа');
+});
+
+test('помощник BAĞDAR: отвечает только из базы, у фактов есть источник, чего нет — так и говорит', () => {
+  const check = (a, q) => {
+    assert.ok(a.parts.length > 0 && a.parts.every((p) => typeof p.text === 'string' && p.text.length > 0), `${q}: есть текст`);
+    for (const p of a.parts) if (p.src) assert.ok(SOURCES[p.src], `${q}: источник ${p.src} есть в реестре`);
+    assert.deepEqual(a.sources, [...new Set(a.parts.map((p) => p.src).filter(Boolean))], `${q}: список источников совпадает с ответом`);
+    for (const p of a.parts) if (/₸/.test(p.text)) assert.ok(p.src || p.href === '#/compare', `${q}: цифра в тенге без источника: ${p.text}`);
+    assert.ok(!a.parts.some((p) => /оставайся|уезжай|тебе надо уехать|тебе надо остаться/i.test(p.text)), `${q}: не уговаривает`);
+  };
+  for (const lang of ['ru', 'kk']) {
+    const welder = askBagdar(lang === 'ru' ? 'Где в Балхаше учат на сварщика?' : 'Балқашта дәнекерлеушіге қайда оқытады?', lang);
+    check(welder, 'сварщик');
+    assert.ok(welder.parts.some((p) => p.href === '#/careers/welder'), `${lang}: нашёл сварщика`);
+    assert.ok(!welder.parts.some((p) => p.href === '#/careers/kindergarten'), `${lang}: слово «учат» не тянет воспитателя`);
+    assert.ok(welder.sources.includes('ptkSpecs'));
+    for (const q of aiView.QUICK) { const a = askBagdar(q[lang], lang); check(a, q[lang]); assert.equal(a.kind, 'found', `быстрый вопрос отвечен: ${q[lang]}`); }
+  }
+  const nine = askBagdar('когда профпроба в школе 9');
+  assert.ok(nine.parts[0].text.includes('05.01.2026') && nine.parts[0].text.includes('2025–2026') && nine.sources.includes('ptkTrials'), 'дата прошлого года и честная пометка');
+  assert.equal(matchSchool('школа 99'), null);
+  assert.equal(matchSchool('гимназия 7').id, 's7g');
+  assert.equal(matchSchool('№ 9 мектепте').id, 's9');
+  const wage = askBagdar('сколько зарплата у медсестры');
+  assert.ok(wage.parts.some((p) => p.src === 'statRegion' && p.scope === 'region'), 'зарплата только областная и подписана');
+  for (const q of ['юрист', 'космонавт', '<script>alert(1)</script>', 'qwerty']) assert.equal(askBagdar(q).kind, 'none', q);
+  assert.equal(askBagdar('мой номер 87000000000').kind, 'contact');
+  assert.equal(askBagdar('пиши на test@mail.kz').sources.length, 0);
+  assert.equal(askBagdar('').kind, 'empty');
+  const almaty = askBagdar('а в Алматы?');
+  assert.ok(almaty.parts[0].text.includes('не сравнивали') && almaty.sources.length === 0, 'Алматы в базе нет, так и говорим');
+  assert.ok(askBagdar('Караганда').parts.some((p) => p.text.includes('не уговаривает')));
+  assert.equal(searchWords('где учат на сварщика в школе 9'), 'где сварщика');
+  assert.deepEqual(matchCollege('телефон колледжа сервиса'), ['BKS']);
+  assert.deepEqual(fixTypos('свачик').fixes, ['сварщик']);
+  assert.deepEqual(fixTypos('летом дома').fixes, [], 'обычные слова не правим');
+  assert.doesNotThrow(() => askBagdar('а'.repeat(5000)));
+  assert.ok(contextFor(askBagdar('сварщик')).includes('проверено'), 'выжимка для модели несёт источники');
+  const junk = ['', ' ', '???', '№', '№№ 9 9', '<img src=x>', '"; DROP TABLE', '😀', 'ﷺ', '\u0000', '-1', '1e9', 'Ё', 'ӘҒҚ'];
+  for (const q of junk) check(askBagdar(q), JSON.stringify(q));
+  assert.equal(ASK_MAX, 300);
+});
+
+test('помощник на 52 вопросах школьника: нужный ответ, нет лишних профессий, контакты только официальные', () => {
+  const official = new Set(Object.values(ORGS).map((o) => o.phone.replace(/\D/g, '')));
+  for (const [cat, lang, q, expect] of ASKED) {
+    const a = askBagdar(q, lang);
+    const all = a.parts.map((p) => `${p.text} ${p.href || ''}`).join('\n');
+    if (expect.kind) assert.equal(a.kind, expect.kind, `${cat}: «${q}»`);
+    if (expect.what) assert.ok(all.includes(expect.what), `${cat}: «${q}» должен содержать «${expect.what}»\n${all}`);
+    if (expect.not) assert.ok(!all.includes(expect.not), `${cat}: «${q}» не должен содержать «${expect.not}»\n${all}`);
+    // Телефоны в ответе только колледжей из базы: чужие контакты помощник не выдумывает.
+    for (const m of all.matchAll(/\+7[\s\u00a0(]*\d[\d\s\u00a0()\u2011-]{7,}\d/g)) assert.ok(official.has(m[0].replace(/\D/g, '')), `${q}: чужой телефон ${m[0]}`);
+    for (const p of a.parts) if (p.src) assert.ok(SOURCES[p.src], `${q}: источник ${p.src}`);
+    for (const p of a.parts) if (/₸/.test(p.text)) assert.ok(p.src, `${q}: сумма без источника: ${p.text}`);
+  }
+  assert.ok(ASKED.length >= 40 && ASKED.some(([, l]) => l === 'kk'));
 });

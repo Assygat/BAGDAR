@@ -10,7 +10,7 @@ const main = document.getElementById('main');
 const byId = (id) => document.getElementById(id);
 // Порядок разделов повторяет путь ученика: интерес, профессия, город, сравнение, практика, план.
 export const MODULES = ['compass', 'careers', 'city', 'compare', 'try', 'future', 'plan'];
-const EXTRA = ['my', 'about'];
+const EXTRA = ['ai', 'find', 'my', 'about'];
 
 // ---------- переключение экранов ----------
 const lazy = (file, name) => async () => (await import(`./views/${file}.js`))[name];
@@ -22,6 +22,7 @@ const ROUTES = {
   try: lazy('try', 'viewTry'), d: lazy('try', 'viewDirection'), ask: lazy('try', 'viewAsk'),
   task: lazy('task', 'viewTask'), send: lazy('task', 'viewSend'), review: lazy('task', 'viewReview'),
   got: lazy('task', 'viewGot'), reply: lazy('task', 'viewReply'), my: lazy('task', 'viewMy'), about: lazy('about', 'viewAbout'),
+  find: lazy('find', 'viewFind'), ai: lazy('ai', 'viewAi'),
 };
 // Какой пункт меню подсветить на вложенных экранах.
 const PARENT = { quiz: 'compass', d: 'city', task: 'try', ask: 'try', send: 'try', my: 'try', got: 'try', reply: 'try' };
@@ -55,6 +56,14 @@ function drawMenu(current) {
       h('ol', {}, MODULES.map(item)), h('p', { class: 'menu-more' }, EXTRA.map((id) => h('a', { href: `#/${id}`, onclick: close }, t(`nav_${id}`)))))));
 }
 
+// Кнопка «Спросить BAĞDAR» в углу экрана. Прячем там, где внизу уже есть своя панель или идёт задача.
+function drawAsk(name) {
+  let fab = byId('ask-fab');
+  if (!fab) { fab = h('a', { id: 'ask-fab', class: 'ask-fab', href: '#/ai' }); document.body.append(fab); }
+  fab.replaceChildren(icon('ask'), h('span', {}, t('nav_ai')));
+  fab.hidden = ['ai', 'compare', 'task', 'send', 'review', 'reply', 'got', 'quiz', 'compass'].includes(name);
+}
+
 function drawFrame(name) {
   const current = PARENT[name] || name;
   document.documentElement.lang = getLang();
@@ -70,6 +79,7 @@ function drawFrame(name) {
   byId('links').replaceChildren(...MODULES.filter((id) => id !== 'plan').map((id) => h('a', { href: `#/${id}`, 'aria-current': id === current ? 'page' : null }, t(`nav_${id}`))));
   drawGo(name);
   drawMenu(current);
+  drawAsk(name);
   byId('foot').replaceChildren(h('p', {}, h('b', {}, 'BAĞDAR'), ' ', t('footLine')), h('p', {}, EXTRA.map((id) => h('a', { href: `#/${id}` }, t(`nav_${id}`)))));
   showOffline();
 }
@@ -104,7 +114,8 @@ async function render({ focus = true, smooth = false } = {}) {
     if (focus) { scrollTo(0, 0); main.querySelector('h1')?.focus({ preventScroll: true }); }
   };
   // Плавный переход, если браузер умеет и человек не просил меньше движения.
-  if (smooth && document.startViewTransition && !calm()) document.startViewTransition(draw); else draw();
+  // Если человек быстро нажал дальше, браузер пропускает анимацию и сообщает об этом ошибкой. Экран при этом рисуется, так что ошибку глушим.
+  if (smooth && document.startViewTransition && !calm()) document.startViewTransition(draw).ready.catch(() => {}); else draw();
 }
 
 function start() {

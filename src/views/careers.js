@@ -81,6 +81,7 @@ export const W = {
   lead: { ru: 'Выбери профессию и пройди с ней весь путь: чем заняты каждый день, где учат, что есть в Балхаше, какую задачу можно попробовать.', kk: 'Мамандықты таңдап, онымен бүкіл жолдан өт: күн сайын не істейді, қайда үйретеді, Балқашта не бар, қандай есепті байқап көруге болады.' },
   title: { ru: 'Профессии', kk: 'Мамандықтар' },
   search: { ru: 'Найти профессию', kk: 'Мамандықты табу' },
+  findAll: { ru: 'Искать по всему Балхашу', kk: 'Бүкіл Балқаш бойынша іздеу' },
   ph: { ru: 'например, сварка или люди', kk: 'мысалы, дәнекерлеу немесе адамдар' },
   dir: { ru: 'Направление', kk: 'Бағыт' }, all: { ru: 'Все', kk: 'Бәрі' }, other: { ru: 'Офис и творчество', kk: 'Кеңсе және шығармашылық' },
   study: { ru: 'Где учиться', kk: 'Қайда оқу керек' }, here: { ru: 'Учат в Балхаше', kk: 'Балқашта оқытады' }, uni: { ru: 'Нужен университет', kk: 'Университет керек' },
@@ -190,7 +191,7 @@ export function viewCareers(id, ...rest) {
     list.replaceChildren(...found.map((c, i) => h('li', { onpointerenter: () => peek(c), onfocusin: () => peek(c) }, sticker(c.id),
       h('a', { href: `#/careers/${c.id}` }, h('strong', {}, tx(c.name)), h('span', {}, up(tx(c.short))),
         h('small', {}, c.study.here ? w('here') : up(level(c)), score ? h('b', {}, w('score', { n: score[c.id] })) : null)), marks[i].b)));
-    if (!found.length) list.replaceChildren(h('li', { class: 'empty' }, h('h2', {}, w('noneT')), h('p', {}, w('none')), button(w('reset'), reset, 'secondary')));
+    if (!found.length) list.replaceChildren(h('li', { class: 'empty' }, h('h2', {}, w('noneT')), h('p', {}, w('none')), h('div', { class: 'row' }, filter.q.trim() ? link(w('findAll'), `#/find/${encodeURIComponent(filter.q.trim())}`) : null, button(w('reset'), reset, 'secondary'))));
     side.hidden = !found.length; peek(found[0]);
   };
   const search = h('input', { id: 'find', type: 'search', maxlength: 40, autocomplete: 'off', placeholder: w('ph'), value: filter.q, oninput: (e) => { filter.q = e.target.value; draw(); } });

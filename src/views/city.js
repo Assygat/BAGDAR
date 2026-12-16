@@ -3,7 +3,7 @@ import { INDICATORS, OPPORTUNITIES, PLACES } from '../../data/city.js';
 import { DIRECTIONS, ORGS, directionById } from '../../data/directions.js';
 import { CAREERS } from '../../data/careers.js';
 import { optionName } from '../../data/compass.js';
-import { taskState } from '../../data/practice.js';
+import { taskState, PARTNERS, STAGES } from '../../data/practice.js';
 import { focusDir } from '../journey.js';
 import { load, save } from '../store.js';
 import { h } from '../ui.js';
@@ -70,6 +70,18 @@ export const W = {
   miss3: { ru: 'Какая в Балхаше средняя зарплата: публикуют только по области', kk: 'Балқашта орташа жалақы қандай: тек облыс бойынша жарияланады' },
   missGoal: { ru: 'Узнать: {x}', kk: 'Білу: {x}' },
   cmp: { ru: 'Сравнить с другими путями', kk: 'Басқа жолдармен салыстыру' },
+  colT: { ru: 'Сравнить два колледжа', kk: 'Екі колледжді салыстыру' },
+  colL: { ru: 'Четыре колледжа Балхаша рядом: чему учат, были ли профпробы и что пока неизвестно. Об этом попросил школьник на нашем тесте.', kk: 'Балқаштың төрт колледжі қатар: неге оқытады, кәсіби сынама болды ма және әлі не белгісіз. Мұны тестіміздегі оқушы сұрады.' },
+  colA: { ru: 'Первый колледж', kk: 'Бірінші колледж' }, colB: { ru: 'Второй колледж', kk: 'Екінші колледж' },
+  r_what: { ru: 'Чему учат', kk: 'Неге оқытады' }, r_dirs: { ru: 'Специальности по отраслям BAĞDAR', kk: 'BAĞDAR салалары бойынша мамандықтар' },
+  r_trial: { ru: 'Профпробы для школьников', kk: 'Оқушыларға кәсіби сынама' }, r_cost: { ru: 'Цена учёбы и общежитие', kk: 'Оқу бағасы және жатақхана' },
+  r_where: { ru: 'Адрес и телефон', kk: 'Мекенжай және телефон' }, r_ask: { ru: 'Что спросить', kk: 'Не сұрау керек' }, r_us: { ru: 'Наша связь с колледжем', kk: 'Колледжбен байланысымыз' },
+  trialYes: { ru: 'В графике {y} учебного года: {x}.', kk: '{y} оқу жылының кестесінде: {x}.' },
+  trialNo: { ru: 'В графике, который мы нашли, профпроб этого колледжа нет. Спроси в колледже.', kk: 'Біз тапқан кестеде бұл колледждің кәсіби сынамасы жоқ. Колледжден сұра.' },
+  costNo: { ru: 'Цену и места в общежитии мы ещё не узнали. Это не значит, что учёба бесплатная.', kk: 'Бағасын және жатақханадағы орынды әлі білмедік. Бұл оқу тегін дегенді білдірмейді.' },
+  costGoal: { ru: 'Узнать в колледже: {x}, сколько стоит учёба без гранта и есть ли общежитие', kk: 'Колледжден білу: {x}, грантсыз оқу қанша тұрады және жатақхана бар ма' },
+  usNote: { ru: 'Это не партнёрство: так мы честно отмечаем, писали ли колледжу.', kk: 'Бұл серіктестік емес: колледжге жаздық па, соны адал белгілейміз.' },
+  sameCol: { ru: 'Выбран один и тот же колледж. Выбери второй, чтобы увидеть разницу.', kk: 'Бір колледж таңдалды. Айырмашылықты көру үшін екіншісін таңда.' },
 };
 const w = words(W);
 const TYPES = ['study', 'work', 'try', 'help', 'future'];
@@ -165,7 +177,45 @@ const unknown = () => [h('section', {}, h('div', { class: 'duo' }, h('h2', {}, w
   h('ul', { class: 'holes' }, [1, 2, 3, 4, 5, 6].map((n) => h('li', {}, h('span', {}, w(`miss${n}`), '?'), planButton({ key: `miss-${n}`, term: 'mid', text: w('missGoal', { x: w(`miss${n}`) }), link: '#/city/unknown' }))))),
   nextStep(w('cmp'), w('onT'), '#/compare', 's-compare')];
 
-const TABS = { '': overview, industries, places: () => [explorer(), nextStep(w('cmp'), w('onT'), '#/compare', 's-compare')], try: tryOut, unknown };
+// Сравнение колледжей. Только то, что есть в данных; чего не знаем, пишем прямо.
+const COLLEGES = Object.keys(ORGS);
+const pickedCols = ['PTK', 'BTK'];
+export function collegeFacts(key) {
+  const org = ORGS[key], opp = OPPORTUNITIES.find((o) => o.contact === key);
+  const dirs = DIRECTIONS.filter((d) => d.places.some((p) => p.org === org));
+  const trials = dirs.filter((d) => d.inTrials && key === 'PTK'); // график профпроб в данных только у колледжа «Казахмыс»
+  const partner = PARTNERS.find((p) => p.org === key);
+  return { org, opp, dirs: dirs.map((d) => ({ d, what: d.places.find((p) => p.org === org).what })), trials, stage: partner ? STAGES[partner.stage] : null };
+}
+function colleges() {
+  const table = h('div', { class: 'col-table' });
+  const note = h('p', { class: 'state', role: 'status' });
+  const cell = (cls, ...body) => h('div', { class: `cell ${cls}` }, body);
+  const draw = () => {
+    const both = pickedCols.map(collegeFacts);
+    note.textContent = pickedCols[0] === pickedCols[1] ? w('sameCol') : '';
+    const row = (id, fn) => h('section', { class: 'cmp' }, h('h3', {}, w(`r_${id}`)), both.map(fn));
+    table.replaceChildren(h('div', { class: 'cmp cmp-head' }, h('span', {}), both.map((x) => h('strong', {}, tx(x.org.name)))),
+      row('what', (x) => cell('ok', h('p', {}, tx(x.opp.text)), h('small', {}, sourceLink(x.opp.src)))),
+      row('dirs', (x) => cell('ok', h('ul', {}, x.dirs.map(({ d, what }) => h('li', {}, h('a', { href: `#/city/industries/${d.id}` }, tx(d.name)), ': ', tx(what)))), h('small', {}, sourceLink(x.org.src)))),
+      row('trial', (x) => (x.trials.length ? cell('ok', h('p', {}, w('trialYes', { y: '2025–2026', x: x.trials.map((d) => tx(d.name).toLowerCase()).join(', ') })), h('small', {}, sourceLink('ptkTrials')))
+        : cell('no', h('p', {}, w('trialNo'))))),
+      row('cost', (x) => cell('no', h('p', {}, w('costNo')), planButton({ key: `col-cost-${x.opp.id}`, term: 'short', text: w('costGoal', { x: tx(x.org.name) }), link: '#/city/places' }))),
+      row('where', (x) => cell('ok', h('p', {}, tx(x.org.address), ', ', h('a', { href: `tel:${x.org.phone.replace(/[^+\d]/g, '')}` }, x.org.phone)), h('small', {}, sourceLink(x.org.src)))),
+      row('ask', (x) => cell('tip', h('p', {}, tx(x.opp.ask)), planButton({ key: `city-${x.opp.id}`, term: 'short', text: w('goal', { n: tx(x.opp.name), x: tx(x.opp.ask) }), link: '#/city/places' }))),
+      row('us', (x) => cell(x.stage ? 'tip' : 'no', h('p', {}, x.stage ? up(tx(x.stage)) : '—'))), h('p', { class: 'muted' }, w('usNote')));
+  };
+  const pick = (i, id, label) => {
+    const sel = h('select', { id, onchange: (e) => { pickedCols[i] = e.target.value; draw(); } }, COLLEGES.map((k) => h('option', { value: k }, tx(ORGS[k].name))));
+    sel.value = pickedCols[i];
+    return h('div', {}, h('label', { for: id }, label), sel);
+  };
+  draw();
+  return h('section', { class: 'colleges' }, h('div', { class: 'duo' }, h('h2', {}, w('colT')), h('p', {}, w('colL'))),
+    h('div', { class: 'cats col-pick' }, pick(0, 'col-a', w('colA')), pick(1, 'col-b', w('colB'))), note, table);
+}
+
+const TABS = { '': overview, industries, places: () => [explorer(), colleges(), nextStep(w('cmp'), w('onT'), '#/compare', 's-compare')], try: tryOut, unknown };
 export function viewCity(tab = '', id) {
   if (!Object.hasOwn(TABS, tab)) return missing();
   if (!load().seenCity) save({ seenCity: true });

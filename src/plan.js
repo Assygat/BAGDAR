@@ -28,6 +28,15 @@ export function shiftGoal(plan, key, step) {
   return next;
 }
 export const removeGoal = (plan, key) => plan.filter((g) => g.key !== key);
+// Таблица для Excel: точка с запятой и BOM, чтобы русские и казахские буквы открылись без настройки.
+// Цель, которая начинается с = + - @, Excel принял бы за формулу, поэтому ставим перед ней апостроф.
+export function planCsv(plan, head, termName) {
+  const cell = (v) => `"${String(v).replace(/"/g, '""')}"`;
+  const safe = (v) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
+  const rows = TERMS.flatMap((term) => plan.filter((g) => g.term === term).map((g) => [termName(term), safe(g.text), g.done ? '✓' : '', g.day || '']));
+  return `\uFEFF${[head, ...rows].map((r) => r.map(cell).join(';')).join('\r\n')}`;
+}
+
 export const progress = (plan) => ({ done: plan.filter((g) => g.done).length, all: plan.length });
 
 // Из браузера может прийти что угодно, поэтому лишнее отбрасываем.

@@ -1,5 +1,5 @@
 // Раздел 6. Мой план: доска на три срока. Подсказки приходят из других разделов, остальное ученик пишет сам.
-import { TERMS, GOAL_MAX, addGoal, editGoal, moveGoal, shiftGoal, toggleGoal, removeGoal, hasGoal, progress } from '../plan.js';
+import { TERMS, GOAL_MAX, planCsv, addGoal, editGoal, moveGoal, shiftGoal, toggleGoal, removeGoal, hasGoal, progress } from '../plan.js';
 import { suggestions } from '../suggest.js';
 import { careerById } from '../../data/careers.js';
 import { compassResult, firstEmpty } from '../match.js';
@@ -34,7 +34,7 @@ export const W = {
   next: { ru: 'Подсказки из разделов', kk: 'Бөлімдерден кеңестер' },
   lead: { ru: 'Здесь сходятся все разделы. Бери подсказки, добавляй своё, меняй сколько угодно.', kk: 'Мұнда барлық бөлім тоғысады. Кеңестерді ал, өзіңдікін қос, қалағаныңша өзгерт.' },
   title: { ru: 'Мой план', kk: 'Жоспарым' },
-  local: { ru: 'План хранится только в этом браузере на этом телефоне. Мы его не видим. Если очистить данные браузера, он исчезнет, поэтому скопируй его себе.', kk: 'Жоспар тек осы телефондағы осы браузерде сақталады. Біз оны көрмейміз. Браузер деректерін тазаласаң, ол жоғалады, сондықтан өзіңе көшіріп ал.' },
+  local: { ru: 'План хранится только в этом браузере на этом телефоне. Мы его не видим. Если очистить данные браузера, он исчезнет, поэтому скопируй его или скачай таблицу.', kk: 'Жоспар тек осы телефондағы осы браузерде сақталады. Біз оны көрмейміз. Браузер деректерін тазаласаң, ол жоғалады, сондықтан оны көшіріп ал немесе кестені жүктеп ал.' },
   short: { ru: 'Ближайший месяц', kk: 'Жақын ай' },
   shortT: { ru: 'Спросить, сходить, попробовать', kk: 'Сұрау, бару, байқап көру' },
   mid: { ru: 'До конца школы', kk: 'Мектеп біткенше' },
@@ -56,6 +56,11 @@ export const W = {
   undo: { ru: 'Вернуть', kk: 'Қайтару' },
   where: { ru: 'Откуда', kk: 'Қайдан' },
   copy: { ru: 'Скопировать план', kk: 'Жоспарды көшіру' },
+  xls: { ru: 'Скачать для Excel', kk: 'Excel үшін жүктеу' },
+  c_term: { ru: 'Срок', kk: 'Мерзім' },
+  c_goal: { ru: 'Цель', kk: 'Мақсат' },
+  c_done: { ru: 'Сделано', kk: 'Орындалды' },
+  c_day: { ru: 'Добавлено', kk: 'Қосылған күні' },
 };
 const w = words(W);
 const L = (ru, kk) => ({ ru, kk });
@@ -141,6 +146,13 @@ export function viewPlan() {
     return list.length ? ['', w(x), ...list.map((g) => `${g.done ? '[x]' : '[ ]'} ${g.text}`)] : [];
   })].join('\n');
 
+  // Файл для Excel собирается прямо в браузере, никуда не отправляется.
+  const download = button(w('xls'), () => {
+    const csv = planCsv(load().plan, [w('c_term'), w('c_goal'), w('c_done'), w('c_day')], (x) => w(x));
+    const a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: `bagdar-plan-${today()}.csv` });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }, 'secondary');
+
   // Что уже сделано в остальных разделах.
   const s = load(), count = (...kinds) => s.attempts.filter((a) => kinds.includes(a.status)).length;
   const base = [
@@ -153,5 +165,5 @@ export function viewPlan() {
   // Пока план пуст, первыми показываем подсказки.
   return page('plan-head', [headPic('s-plan'), ...lead(w('title'), w('lead'), stats)], s.plan.length ? [desk, tips] : [tips, desk],
     h('div', { class: 'halves' }, h('section', {}, h('h2', {}, w('base')), h('ul', { class: 'lines' }, base.map(([id, to, note]) => h('li', {}, h('a', { class: 'line-go', href: to }, h('span', {}, h('b', {}, w(`f_${id}`)), h('small', {}, note)), icon('arrow')))))),
-      h('section', {}, h('h2', {}, w('keep')), h('p', { class: 'muted' }, w('local')), copyButton(asText, w('copy')))));
+      h('section', {}, h('h2', {}, w('keep')), h('p', { class: 'muted' }, w('local')), copyButton(asText, w('copy')), download)));
 }

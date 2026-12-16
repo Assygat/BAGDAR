@@ -1,12 +1,12 @@
 // Работа без интернета. Весь набор файлов одной версии скачивается сразу и живёт вместе:
 // если обновлять файлы по одному, новый код может встретиться со старым оформлением.
 // Номер в CACHE ставит команда npm run version, руками его менять не нужно.
-const CACHE = 'bagdar-v9712a4635d';
+const CACHE = 'bagdar-vb2009fc6be';
 const FILES = ['./', 'index.html', 'style.css', 'pages.css', 'look.css', 'icon.svg', 'manifest.webmanifest',
   'fonts/yeseva.woff2', 'fonts/nunito.woff2', 'fonts/caveat.woff2', 'assets/lake.svg', 'assets/lake.png', 'assets/edge.svg',
   ...['sky-s', 'under-s', 'night-s', 'night', 'c-lake', 'portrait', 'stickers', 'p-stay', 'p-go', 'p-back', 's-compass', 's-careers', 's-city', 's-compare', 's-future', 's-try', 's-plan', 'hero-still'].map((x) => `assets/${x}.webp`),
-  'src/app.js', 'src/ui.js', 'src/parts.js', 'src/tear.js', 'src/labs.js', 'src/suggest.js', 'src/journey.js', 'src/grow.js', 'src/i18n.js', 'src/match.js', 'src/plan.js', 'src/codec.js', 'src/store.js',
-  ...['home', 'compass', 'careers', 'city', 'compare', 'future', 'plan', 'try', 'task', 'about'].map((x) => `src/views/${x}.js`),
+  'src/app.js', 'src/ui.js', 'src/parts.js', 'src/tear.js', 'src/labs.js', 'src/suggest.js', 'src/journey.js', 'src/grow.js', 'src/i18n.js', 'src/match.js', 'src/plan.js', 'src/codec.js', 'src/store.js', 'src/find.js', 'src/assistant.js',
+  ...['home', 'compass', 'careers', 'city', 'compare', 'future', 'plan', 'try', 'task', 'about', 'find', 'ai'].map((x) => `src/views/${x}.js`),
   ...['careers', 'city', 'compass', 'directions', 'forecast', 'growth', 'paths', 'practice', 'schools', 'sources'].map((x) => `data/${x}.js`)];
 
 self.addEventListener('install', (e) => {

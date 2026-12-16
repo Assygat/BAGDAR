@@ -26,6 +26,9 @@ export const W = {
   nT: { ru: 'По Темірқазық, Полярной звезде, в степи находили дорогу. Твой ориентир тоже уже есть. Осталось его разглядеть.', kk: 'Далада жолды Темірқазықтан тапқан. Сенің бағдарың да бар. Енді соны көре білу ғана қалды.' },
   nS: { ru: 'Небо над Балхашем, 19 декабря 2026 года, 22:00, взгляд на север. В круге Темірқазық.', kk: 'Балқаш аспаны, 2026 жылғы 19 желтоқсан, 22:00, солтүстікке қарағанда. Шеңберде Темірқазық.' },
   sample: { ru: 'Пример', kk: 'Мысал' }, mine: { ru: 'Твой результат', kk: 'Сенің нәтижең' },
+  seekL: { ru: 'Кем хочешь стать? Покажем, что для этого есть в Балхаше', kk: 'Кім болғың келеді? Ол үшін Балқашта не барын көрсетеміз' },
+  seekPh: { ru: 'сварщик…', kk: 'аспаз…' }, seekGo: { ru: 'Найти', kk: 'Табу' },
+  seekAsk: { ru: 'или задай вопрос BAĞDAR', kk: 'не BAĞDAR-ға сұрақ қой' },
 };
 const w = words(W);
 const L = (ru, kk) => ({ ru, kk });
@@ -144,6 +147,14 @@ const flyer = () => svg(`<svg class="flyer" viewBox="0 0 1000 520" aria-hidden="
   <g class="paper"><path d="M-30 -16L34 0L-30 16L-18 0z" fill="#fff"/><path d="M-18 0L34 0L-30 16z" fill="#cfe0f3"/><path d="M-18 0L-22 12L-8 8z" fill="#9db9d8"/>
   ${calm() ? '<animateTransform attributeName="transform" type="translate" values="752 462" dur="1s" fill="freeze"/>' : `<animateMotion dur="9s" begin="0s" fill="freeze" rotate="auto" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .3 1" path="${ROUTE}"/>`}</g></svg>`);
 
+// Поиск прямо на главной: человек пишет профессию своими словами и попадает на #/find.
+function seek() {
+  const input = h('input', { id: 'home-find', type: 'search', maxlength: 60, autocomplete: 'off', enterkeyhint: 'search', placeholder: w('seekPh') });
+  return h('form', { class: 'seek home-seek', role: 'search', onsubmit: (e) => { e.preventDefault(); location.hash = `#/find/${encodeURIComponent(input.value.trim())}`; } },
+    h('label', { for: 'home-find' }, w('seekL')), h('div', {}, input, h('button', { type: 'submit', class: 'btn primary' }, w('seekGo'))),
+    h('p', { class: 'home-ask' }, textLink(w('seekAsk'), '#/ai')));
+}
+
 const lines = (...parts) => parts.map((x, i) => { const s = h('span', { class: 'mask' }, h('span', {}, x)); s.style.setProperty('--i', i); return [s, ' ']; });
 
 export function viewHome() {
@@ -167,7 +178,7 @@ export function viewHome() {
   const top = new IntersectionObserver(([e]) => { if (!hero.isConnected) { top.disconnect(); return; } document.body.classList.toggle('past', !e.isIntersecting); }, { rootMargin: '-80px 0px 0px 0px' });
   top.observe(hero);
   return [hero,
-    h('section', { class: 'intro wrap' }, h('p', { class: 'note-hand' }, w('for')), h('p', { class: 'say' }, w('what')), h('p', { class: 'row' }, textLink(w('here'), '#/city/industries'), textLink(w('know'), '#/careers'), began ? null : textLink(w('quiz'), '#/compass'))),
+    h('section', { class: 'intro wrap' }, h('p', { class: 'note-hand' }, w('for')), h('p', { class: 'say' }, w('what')), seek(), h('p', { class: 'row' }, textLink(w('here'), '#/city/industries'), textLink(w('know'), '#/careers'), began ? null : textLink(w('quiz'), '#/compass'))),
     strip(), feats,
     h('section', { class: 'three wrap' }, h('div', { class: 'duo' }, h('h2', {}, w('three')), h('p', {}, w('threeT'))), h('ul', {}, three)),
     h('section', { class: 'night frame' }, night, h('div', { class: 'night-text' }, h('h2', {}, lines(w('n1'), w('n2'))),
